@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Git + Claude Code — Guia para Iniciantes</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #1a1d27;
+    --bg3: #22263a;
+    --border: #2e3450;
+    --text: #e2e8f0;
+    --text-muted: #8892b0;
+    --accent: #7c3aed;
+    --accent2: #6d28d9;
+    --accent-light: #a78bfa;
+    --green: #10b981;
+    --blue: #3b82f6;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --code-bg: #161b2e;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* ── PROGRESS BAR ── */
+  #progress-bar-wrap {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: 3px; background: var(--bg3);
+  }
+  #progress-bar {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--blue));
+    transition: width 0.4s ease;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, #0f1117 0%, #1a0533 50%, #0f1117 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 60px 24px 40px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(124,58,237,0.15) 0%, transparent 70%);
+  }
+  header .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(124,58,237,0.2);
+    border: 1px solid rgba(124,58,237,0.4);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 13px; color: var(--accent-light);
+    margin-bottom: 20px;
+  }
+  header h1 {
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 800;
+    background: linear-gradient(135deg, #fff 30%, var(--accent-light));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    line-height: 1.15; margin-bottom: 16px;
+  }
+  header p {
+    color: var(--text-muted); font-size: 17px; max-width: 560px; margin: 0 auto 32px;
+  }
+  .progress-summary {
+    display: inline-flex; align-items: center; gap: 12px;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 100px; padding: 10px 20px;
+    font-size: 14px; color: var(--text-muted);
+    position: relative; z-index: 1;
+  }
+  .progress-summary strong { color: var(--accent-light); }
+
+  /* ── LAYOUT ── */
+  .layout { display: flex; max-width: 1200px; margin: 0 auto; padding: 0 16px 80px; }
+
+  /* ── SIDEBAR ── */
+  aside {
+    width: 260px; flex-shrink: 0;
+    position: sticky; top: 24px; height: fit-content;
+    margin-top: 40px;
+    display: none;
+  }
+  @media(min-width: 900px){ aside { display: block; } }
+  .sidebar-inner {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; overflow: hidden;
+  }
+  .sidebar-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    color: var(--text-muted); text-transform: uppercase; margin-bottom: 16px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: var(--radius-sm);
+    font-size: 13.5px; color: var(--text-muted); cursor: pointer;
+    text-decoration: none; transition: all 0.15s;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: rgba(124,58,237,0.15); color: var(--accent-light); }
+  .nav-item .nav-num {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: var(--bg3); display: flex; align-items: center;
+    justify-content: center; font-size: 11px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .nav-item.done .nav-num { background: rgba(16,185,129,0.2); color: var(--green); }
+  .nav-item.active .nav-num { background: rgba(124,58,237,0.3); color: var(--accent-light); }
+
+  /* ── MAIN CONTENT ── */
+  main { flex: 1; min-width: 0; padding-left: 40px; }
+  @media(max-width: 899px){ main { padding-left: 0; } }
+
+  /* ── MODULE SECTIONS ── */
+  .module {
+    margin-top: 48px; padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .module:first-child { border-top: none; }
+  .module-header {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 28px;
+  }
+  .module-num {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--blue));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 15px; flex-shrink: 0; color: white;
+  }
+  .module-title { font-size: 24px; font-weight: 700; }
+  h2 { font-size: 19px; font-weight: 600; margin: 28px 0 12px; }
+  h3 { font-size: 16px; font-weight: 600; color: var(--accent-light); margin: 22px 0 10px; }
+  p { margin-bottom: 14px; }
+  ul, ol { padding-left: 20px; margin-bottom: 14px; }
+  li { margin-bottom: 5px; }
+
+  /* ── CALLOUT BOXES ── */
+  .callout {
+    border-radius: var(--radius-sm); padding: 16px 20px; margin: 20px 0;
+    display: flex; gap: 14px; align-items: flex-start;
+  }
+  .callout-icon { font-size: 20px; line-height: 1.5; flex-shrink: 0; }
+  .callout-body { flex: 1; }
+  .callout-body p { margin-bottom: 0; font-size: 14.5px; }
+  .callout.info { background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.2); }
+  .callout.tip { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); }
+  .callout.warn { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); }
+  .callout strong { font-weight: 600; display: block; margin-bottom: 4px; font-size: 13px; letter-spacing: 0.5px; text-transform: uppercase; opacity: 0.7; }
+
+  /* ── CODE BLOCKS ── */
+  .code-wrap { position: relative; margin: 16px 0; }
+  .code-label {
+    position: absolute; top: 10px; left: 14px;
+    font-size: 11px; font-weight: 600; letter-spacing: 1px;
+    color: var(--text-muted); text-transform: uppercase;
+  }
+  .copy-btn {
+    position: absolute; top: 8px; right: 10px;
+    background: var(--bg3); border: 1px solid var(--border);
+    color: var(--text-muted); border-radius: 6px;
+    padding: 4px 10px; font-size: 12px; cursor: pointer;
+    transition: all 0.15s; font-family: inherit;
+  }
+  .copy-btn:hover { background: var(--border); color: var(--text); }
+  .copy-btn.copied { color: var(--green); border-color: rgba(16,185,129,0.4); }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 40px 18px 18px;
+    overflow-x: auto; font-size: 13.5px; line-height: 1.7;
+    font-family: 'Menlo', 'Monaco', 'Cascadia Code', monospace;
+  }
+  code {
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 4px; padding: 2px 7px;
+    font-size: 13px; font-family: 'Menlo', 'Monaco', monospace;
+  }
+  pre code { background: none; border: none; padding: 0; font-size: inherit; }
+  .comment { color: #4a5580; }
+  .cmd { color: #7dd3fc; }
+  .string { color: #86efac; }
+  .output { color: #94a3b8; }
+
+  /* ── DIAGRAM ── */
+  .diagram {
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 20px 24px;
+    font-family: 'Menlo', 'Monaco', monospace; font-size: 13px;
+    line-height: 1.8; overflow-x: auto; margin: 16px 0;
+    color: #a5b4fc;
+  }
+
+  /* ── TABLES ── */
+  .table-wrap { overflow-x: auto; margin: 16px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  thead th {
+    background: var(--bg3); border: 1px solid var(--border);
+    padding: 10px 14px; text-align: left; font-weight: 600;
+    color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  tbody td {
+    border: 1px solid var(--border); padding: 10px 14px;
+    vertical-align: top;
+  }
+  tbody tr:hover td { background: rgba(255,255,255,0.02); }
+  td code { font-size: 12px; }
+
+  /* ── ACTIVITY BOXES ── */
+  .activity {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius); padding: 24px 28px; margin: 28px 0;
+  }
+  .activity-header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+  }
+  .activity-badge {
+    background: rgba(124,58,237,0.2); border: 1px solid rgba(124,58,237,0.3);
+    color: var(--accent-light); border-radius: 100px;
+    padding: 3px 12px; font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .activity-title { font-weight: 600; font-size: 17px; }
+  .activity-complete-btn {
+    margin-top: 20px; width: 100%;
+    background: rgba(124,58,237,0.1); border: 1px solid rgba(124,58,237,0.3);
+    color: var(--accent-light); border-radius: var(--radius-sm);
+    padding: 10px; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s; font-family: inherit;
+  }
+  .activity-complete-btn:hover { background: rgba(124,58,237,0.2); }
+  .activity-complete-btn.done {
+    background: rgba(16,185,129,0.1); border-color: rgba(16,185,129,0.3);
+    color: var(--green);
+  }
+
+  /* ── CHECKLISTS ── */
+  .checklist { list-style: none; padding: 0; margin: 14px 0 0; }
+  .checklist li {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    cursor: pointer; font-size: 14.5px;
+    transition: color 0.15s;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li.checked { color: var(--text-muted); text-decoration: line-through; }
+  .check-box {
+    width: 20px; height: 20px; border-radius: 6px;
+    border: 2px solid var(--border); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; margin-top: 2px;
+    background: var(--bg);
+  }
+  .checklist li.checked .check-box {
+    background: var(--green); border-color: var(--green);
+  }
+  .check-icon { display: none; color: white; font-size: 12px; font-weight: 900; }
+  .checklist li.checked .check-icon { display: block; }
+
+  /* ── CHEAT SHEET ── */
+  .cheat-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px; margin: 20px 0;
+  }
+  .cheat-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; overflow: hidden;
+  }
+  .cheat-card h3 { margin-top: 0; font-size: 14px; }
+
+  /* ── GLOSSARY ── */
+  .glossary-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px; margin: 20px 0;
+  }
+  .glossary-item {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 16px;
+  }
+  .glossary-term { font-weight: 700; color: var(--accent-light); font-size: 14px; margin-bottom: 4px; }
+  .glossary-def { color: var(--text-muted); font-size: 13.5px; line-height: 1.5; }
+
+  /* ── MOBILE NAV ── */
+  .mobile-nav {
+    display: flex; overflow-x: auto; gap: 8px;
+    padding: 16px; background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .mobile-nav::-webkit-scrollbar { display: none; }
+  @media(min-width: 900px){ .mobile-nav { display: none; } }
+  .mobile-nav-btn {
+    white-space: nowrap; flex-shrink: 0;
+    background: var(--bg3); border: 1px solid var(--border);
+    color: var(--text-muted); border-radius: 100px;
+    padding: 7px 16px; font-size: 13px; cursor: pointer;
+    text-decoration: none; transition: all 0.15s; font-family: inherit;
+  }
+  .mobile-nav-btn:hover, .mobile-nav-btn.active { background: rgba(124,58,237,0.2); border-color: rgba(124,58,237,0.4); color: var(--accent-light); }
+
+  /* ── SECTION LABEL ── */
+  .section-intro {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 24px; margin-bottom: 28px;
+    font-size: 15px; color: var(--text-muted);
+  }
+  .section-intro strong { color: var(--text); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── HERO STATS ── */
+  .hero-stats {
+    display: flex; justify-content: center; gap: 32px;
+    margin-top: 32px; flex-wrap: wrap; position: relative; z-index: 1;
+  }
+  .stat { text-align: center; }
+  .stat-num { font-size: 28px; font-weight: 800; color: var(--accent-light); }
+  .stat-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  /* ── STEP FLOW ── */
+  .step-flow { display: flex; flex-wrap: wrap; gap: 4px; margin: 16px 0; align-items: center; }
+  .step-pill {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 100px; padding: 5px 14px; font-size: 13px;
+    font-family: monospace; color: var(--blue);
+  }
+  .step-arrow { color: var(--text-muted); font-size: 18px; }
+
+  /* ── COMPARISON ── */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  @media(max-width: 600px){ .compare { grid-template-columns: 1fr; } }
+  .compare-bad { background: rgba(239,68,68,0.05); border: 1px solid rgba(239,68,68,0.2); border-radius: var(--radius-sm); padding: 14px; }
+  .compare-good { background: rgba(16,185,129,0.05); border: 1px solid rgba(16,185,129,0.2); border-radius: var(--radius-sm); padding: 14px; }
+  .compare-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+  .compare-bad .compare-label { color: var(--red); }
+  .compare-good .compare-label { color: var(--green); }
+  .compare li { font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div id="progress-bar-wrap"><div id="progress-bar" style="width:0%"></div></div>
+
+<header>
+  <div class="badge">
+    <span>📚</span> Guia de Estudos — Versão 1.0
+  </div>
+  <h1>Git + Claude Code<br>para Iniciantes</h1>
+  <p>Um guia completo para duas pessoas aprenderem a trabalhar juntas com Git e Claude Code, do zero.</p>
+  <div class="progress-summary">
+    <span>Progresso:</span>
+    <strong id="progress-text">0 / 15 itens</strong>
+    <span id="progress-emoji">🌱</span>
+  </div>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">5</div><div class="stat-label">Módulos</div></div>
+    <div class="stat"><div class="stat-num">5</div><div class="stat-label">Atividades</div></div>
+    <div class="stat"><div class="stat-num">15</div><div class="stat-label">Checklists</div></div>
+  </div>
+</header>
+
+<!-- Mobile Nav -->
+<nav class="mobile-nav">
+  <a href="#modulo1" class="mobile-nav-btn">1 · O que é Git</a>
+  <a href="#modulo2" class="mobile-nav-btn">2 · Comandos</a>
+  <a href="#modulo3" class="mobile-nav-btn">3 · Em equipe</a>
+  <a href="#modulo4" class="mobile-nav-btn">4 · Claude Code</a>
+  <a href="#modulo5" class="mobile-nav-btn">5 · Situações</a>
+  <a href="#cheatsheet" class="mobile-nav-btn">📋 Cheat Sheet</a>
+  <a href="#glossario" class="mobile-nav-btn">📖 Glossário</a>
+</nav>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside>
+    <div class="sidebar-inner">
+      <div class="sidebar-title">Conteúdo</div>
+      <a href="#modulo1" class="nav-item" data-section="modulo1">
+        <span class="nav-num">1</span> O que é Git
+      </a>
+      <a href="#modulo2" class="nav-item" data-section="modulo2">
+        <span class="nav-num">2</span> Comandos Essenciais
+      </a>
+      <a href="#modulo3" class="nav-item" data-section="modulo3">
+        <span class="nav-num">3</span> Trabalhando em Equipe
+      </a>
+      <a href="#modulo4" class="nav-item" data-section="modulo4">
+        <span class="nav-num">4</span> Claude Code + Git
+      </a>
+      <a href="#modulo5" class="nav-item" data-section="modulo5">
+        <span class="nav-num">5</span> Situações do Dia a Dia
+      </a>
+      <a href="#cheatsheet" class="nav-item" data-section="cheatsheet">
+        <span class="nav-num">📋</span> Cheat Sheet
+      </a>
+      <a href="#glossario" class="nav-item" data-section="glossario">
+        <span class="nav-num">📖</span> Glossário
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main>
+
+    <!-- MÓDULO 1 -->
+    <section class="module" id="modulo1">
+      <div class="module-header">
+        <div class="module-num">1</div>
+        <h1 class="module-title">O que é Git e por que usar</h1>
+      </div>
+
+      <div class="section-intro">
+        <strong>Para quem é este guia?</strong> Para dois sócios que trabalham juntos em projetos web — um no macOS, outro no Windows — e querem usar Git e Claude Code de forma colaborativa sem quebrar nada. Todos os comandos funcionam igual nos dois sistemas.
+      </div>
+
+      <h2>A analogia das fotos no tempo</h2>
+      <p>Imaginem que vocês estão construindo um site para um cliente. A cada semana o site muda: vocês adicionam páginas, ajustam cores, corrigem erros.</p>
+
+      <div class="compare">
+        <div class="compare-bad">
+          <div class="compare-label">❌ Sem Git</div>
+          <ul>
+            <li>site-versao1/</li>
+            <li>site-versao2/</li>
+            <li>site-versao2-final/</li>
+            <li>site-versao2-final-agora-vai/</li>
+            <li>site-USAESSE/</li>
+          </ul>
+        </div>
+        <div class="compare-good">
+          <div class="compare-label">✅ Com Git</div>
+          <ul>
+            <li>Uma única pasta</li>
+            <li>Histórico completo de tudo</li>
+            <li>Voltar a qualquer versão</li>
+            <li>Ver quem fez o quê</li>
+            <li>Trabalhar sem medo de quebrar</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout info">
+        <span class="callout-icon">💡</span>
+        <div class="callout-body">
+          <strong>Definição</strong>
+          <p><strong>Git</strong> = um sistema que registra e organiza o histórico de mudanças do seu projeto. Vocês têm uma única pasta, mas o Git guarda um "histórico de fotos" de tudo que já existiu nela.</p>
+        </div>
+      </div>
+
+      <h2>Conceitos fundamentais</h2>
+
+      <h3>📁 Repositório (repo)</h3>
+      <p>É a pasta do projeto com o Git ativado. Tudo dentro dela é monitorado.</p>
+      <div class="diagram">meu-site/          ← isso é o repositório
+  index.html
+  style.css
+  .git/            ← pasta oculta onde o Git guarda todo o histórico</div>
+
+      <h3>📸 Commit</h3>
+      <p>É uma "foto" do estado atual do projeto. Cada commit tem: as mudanças feitas, uma mensagem explicando o que foi feito, e data, hora e autor.</p>
+      <div class="diagram">Histórico de commits:
+  ● Adiciona página de contato         (hoje)
+  ● Corrige erro no menu mobile        (ontem)
+  ● Cria versão inicial do site        (semana passada)</div>
+
+      <h3>🌿 Branch (ramo)</h3>
+      <p>É uma linha de trabalho separada. A branch <code>main</code> é o site "oficial". Cada funcionalidade nova é desenvolvida em uma branch separada.</p>
+      <div class="diagram">              main (site em produção)
+             /
+feature-nova-home  ← você trabalha aqui sem afetar o main</div>
+
+      <h3>🔀 Merge</h3>
+      <p>É quando você junta o trabalho de uma branch de volta à branch principal.</p>
+      <div class="diagram">feature-nova-home ──merge──► main</div>
+
+      <h3>🌐 Local vs Remote</h3>
+      <div class="diagram">Seu computador (local)        GitHub (remote)
+┌─────────────────────┐       ┌─────────────────────┐
+│  meu-site/          │ push  │  github.com/         │
+│  (onde você edita)  │ ────► │  seuusuario/meu-site │
+│                     │ pull  │                      │
+│                     │ ◄──── │  (backup na nuvem +  │
+└─────────────────────┘       │   acesso do sócio)   │
+                               └─────────────────────┘</div>
+
+      <ul>
+        <li><strong>push</strong> = enviar suas mudanças locais para o GitHub</li>
+        <li><strong>pull</strong> = baixar as mudanças do GitHub para seu computador</li>
+      </ul>
+    </section>
+
+    <!-- MÓDULO 2 -->
+    <section class="module" id="modulo2">
+      <div class="module-header">
+        <div class="module-num">2</div>
+        <h1 class="module-title">Comandos Essenciais</h1>
+      </div>
+
+      <div class="callout tip">
+        <span class="callout-icon">💻</span>
+        <div class="callout-body">
+          <strong>Compatibilidade</strong>
+          <p>Todos os comandos abaixo funcionam no <strong>Terminal (macOS)</strong> e no <strong>Git Bash ou PowerShell (Windows)</strong>.</p>
+        </div>
+      </div>
+
+      <h2>O fluxo básico do dia a dia</h2>
+      <p>Pense assim: você verifica o que mudou, escolhe o que salvar, tira a "foto" e envia para o GitHub.</p>
+
+      <div class="step-flow">
+        <span class="step-pill">git status</span>
+        <span class="step-arrow">→</span>
+        <span class="step-pill">git add</span>
+        <span class="step-arrow">→</span>
+        <span class="step-pill">git commit</span>
+        <span class="step-arrow">→</span>
+        <span class="step-pill">git push</span>
+      </div>
+
+      <h2>Tabela de comandos</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Comando</th><th>O que faz</th><th>Quando usar</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>git status</code></td><td>Mostra o que mudou no projeto</td><td>Sempre antes de qualquer coisa</td></tr>
+            <tr><td><code>git add .</code></td><td>Marca todos os arquivos modificados para o commit</td><td>Quando quer incluir tudo</td></tr>
+            <tr><td><code>git add index.html</code></td><td>Marca só um arquivo específico</td><td>Quando quer commitar só uma parte</td></tr>
+            <tr><td><code>git commit -m "mensagem"</code></td><td>Cria o commit (tira a foto)</td><td>Depois do add</td></tr>
+            <tr><td><code>git push</code></td><td>Envia commits para o GitHub</td><td>Depois de commitar</td></tr>
+            <tr><td><code>git pull</code></td><td>Baixa atualizações do GitHub</td><td>Antes de começar a trabalhar</td></tr>
+            <tr><td><code>git log</code></td><td>Mostra o histórico de commits</td><td>Para ver o que foi feito</td></tr>
+            <tr><td><code>git diff</code></td><td>Mostra o que mudou linha a linha</td><td>Antes de commitar, para revisar</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Exemplos práticos</h2>
+
+      <h3>Cenário 1: Você atualizou o CSS do site</h3>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="comment"># 1. Ver o que mudou</span>
+<span class="cmd">git status</span>
+<span class="output"># modified: style.css</span>
+
+<span class="comment"># 2. Adicionar o arquivo ao commit</span>
+<span class="cmd">git add style.css</span>
+
+<span class="comment"># 3. Criar o commit com uma descrição clara</span>
+<span class="cmd">git commit -m <span class="string">"Atualiza cores do header para paleta do cliente"</span></span>
+
+<span class="comment"># 4. Enviar para o GitHub</span>
+<span class="cmd">git push</span></code></pre>
+      </div>
+
+      <h3>Cenário 2: Começando o dia de trabalho</h3>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="comment"># SEMPRE comece assim: baixar o que o sócio fez ontem</span>
+<span class="cmd">git pull</span>
+
+<span class="comment"># Agora pode trabalhar com a versão mais atualizada</span></code></pre>
+      </div>
+
+      <h3>Cenário 3: Ver o histórico</h3>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="cmd">git log --oneline</span>
+
+<span class="output"># a3f9c2e Adiciona página de contato
+# b7d1209 Corrige erro no menu mobile
+# c4e8810 Cria versão inicial do site</span></code></pre>
+      </div>
+
+      <h2>Boas mensagens de commit</h2>
+      <p>A mensagem do commit é para o seu sócio (e para você no futuro) entenderem o que foi feito sem precisar abrir os arquivos.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>❌ Ruim</th><th>✅ Bom</th></tr></thead>
+          <tbody>
+            <tr><td><code>atualização</code></td><td><code>Adiciona formulário de contato com validação</code></td></tr>
+            <tr><td><code>fix</code></td><td><code>Corrige bug no menu que sumia no mobile</code></td></tr>
+            <tr><td><code>mudanças css</code></td><td><code>Ajusta fonte do título para 32px conforme briefing</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout tip">
+        <span class="callout-icon">✏️</span>
+        <div class="callout-body">
+          <strong>Dica</strong>
+          <p>Comece sempre com um verbo no presente: <strong>"Adiciona", "Remove", "Corrige", "Atualiza", "Cria"</strong>.</p>
+        </div>
+      </div>
+
+      <!-- Atividade 1 -->
+      <div class="activity" id="atividade1">
+        <div class="activity-header">
+          <span class="activity-badge">Atividade 1</span>
+          <span class="activity-title">Seu primeiro commit</span>
+        </div>
+        <ol>
+          <li>Abra um projeto web existente no terminal</li>
+          <li>Crie um arquivo <code>notas.txt</code> com qualquer texto</li>
+          <li>Execute <code>git status</code> e observe a saída</li>
+          <li>Execute <code>git add notas.txt</code></li>
+          <li>Execute <code>git status</code> de novo — veja a diferença</li>
+          <li>Execute <code>git commit -m "Adiciona arquivo de notas"</code></li>
+          <li>Execute <code>git log --oneline</code> e confirme que o commit aparece</li>
+        </ol>
+        <ul class="checklist" id="checklist-a1">
+          <li data-id="a1-1" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span><code>git status</code> mostrou o arquivo como "untracked" antes do add</span></li>
+          <li data-id="a1-2" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span><code>git status</code> mostrou o arquivo como "staged" após o add</span></li>
+          <li data-id="a1-3" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span><code>git log</code> mostra o commit com a mensagem correta</span></li>
+        </ul>
+        <button class="activity-complete-btn" id="btn-a1" onclick="toggleActivity('a1')">
+          Marcar atividade como concluída
+        </button>
+      </div>
+    </section>
+
+    <!-- MÓDULO 3 -->
+    <section class="module" id="modulo3">
+      <div class="module-header">
+        <div class="module-num">3</div>
+        <h1 class="module-title">Trabalhando em Equipe Sem Quebrar Nada</h1>
+      </div>
+
+      <h2>O problema sem branches</h2>
+      <p>Se os dois sócios editam o mesmo arquivo ao mesmo tempo e fazem push, o segundo a dar push vai receber um erro. Pior: se forçarem, um sobrescreve o trabalho do outro.</p>
+
+      <h2>A solução: cada um na sua branch</h2>
+      <div class="diagram">main               ──────────────────────────────► (site oficial)
+                    ▲                  ▲
+                    │  merge           │  merge
+sócio-1/nova-home  ─┘                  │
+                                        │
+sócio-2/formulario ──────────────────►─┘</div>
+
+      <p>Cada um trabalha na sua branch. Quando termina, abre um <strong>Pull Request</strong> no GitHub para o outro revisar antes de juntar ao <code>main</code>.</p>
+
+      <h2>Fluxo completo de colaboração</h2>
+
+      <h3>Passo 1 — Baixar o projeto atualizado</h3>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="cmd">git pull</span></code></pre>
+      </div>
+
+      <h3>Passo 2 — Criar uma branch para a sua tarefa</h3>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="comment"># Formato recomendado: seu-nome/o-que-voce-vai-fazer</span>
+<span class="cmd">git checkout -b joao/nova-pagina-sobre</span>
+
+<span class="comment"># Confirmar que está na branch correta</span>
+<span class="cmd">git status</span>
+<span class="output"># On branch joao/nova-pagina-sobre</span></code></pre>
+      </div>
+
+      <h3>Passo 3 — Trabalhar normalmente</h3>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="comment"># ... editar arquivos ...</span>
+<span class="cmd">git add .</span>
+<span class="cmd">git commit -m <span class="string">"Cria estrutura da página Sobre Nós"</span></span></code></pre>
+      </div>
+
+      <h3>Passo 4 — Enviar a branch para o GitHub</h3>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="comment"># Na primeira vez, use este comando para criar a branch no GitHub também</span>
+<span class="cmd">git push -u origin joao/nova-pagina-sobre</span>
+
+<span class="comment"># Nas vezes seguintes, só:</span>
+<span class="cmd">git push</span></code></pre>
+      </div>
+
+      <h3>Passo 5 — Abrir um Pull Request no GitHub</h3>
+      <ol>
+        <li>Acesse o repositório no GitHub</li>
+        <li>Clique em <strong>"Compare &amp; pull request"</strong> (aparece automaticamente)</li>
+        <li>Escreva um título e descrição do que foi feito</li>
+        <li>Peça para o sócio revisar</li>
+      </ol>
+
+      <h3>Passo 6 — Revisar e aprovar</h3>
+      <p>O sócio olha as mudanças no GitHub, comenta se necessário, e clica em <strong>"Merge pull request"</strong>.</p>
+
+      <h3>Passo 7 — Voltar para o main e atualizar</h3>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="cmd">git checkout main</span>
+<span class="cmd">git pull</span></code></pre>
+      </div>
+
+      <h2>Resolvendo conflitos</h2>
+      <p>Um conflito acontece quando dois sócios editaram a mesma parte do mesmo arquivo. O Git não sabe qual versão usar e pede que você decida.</p>
+
+      <h3>Como um conflito aparece no arquivo</h3>
+      <div class="code-wrap">
+        <span class="code-label">html</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="output">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD (seu código)</span>
+&lt;h1&gt;Bem-vindo ao Nosso Site&lt;/h1&gt;
+<span class="output">=======</span>
+&lt;h1&gt;Seja Bem-vindo!&lt;/h1&gt;
+<span class="output">&gt;&gt;&gt;&gt;&gt;&gt;&gt; joao/nova-pagina-sobre (código do sócio)</span></code></pre>
+      </div>
+
+      <h3>Como resolver</h3>
+      <ol>
+        <li>Abra o arquivo com conflito</li>
+        <li>Escolha qual versão manter (ou combine as duas)</li>
+        <li>Delete as linhas com <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code> e <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code></li>
+        <li>Salve o arquivo</li>
+        <li>Faça um commit</li>
+      </ol>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="cmd">git add index.html</span>
+<span class="cmd">git commit -m <span class="string">"Resolve conflito no título principal"</span></span></code></pre>
+      </div>
+
+      <h3>Como evitar conflitos na maioria das vezes</h3>
+      <ul>
+        <li>Sempre faça <code>git pull</code> antes de começar a trabalhar</li>
+        <li>Cada sócio trabalha em arquivos/partes diferentes do projeto</li>
+        <li>Comuniquem entre si: "vou mexer no header hoje"</li>
+        <li>Façam branches pequenas e curtas — merge rápido, menos conflito</li>
+      </ul>
+
+      <!-- Atividade 2 -->
+      <div class="activity" id="atividade2">
+        <div class="activity-header">
+          <span class="activity-badge">Atividade 2</span>
+          <span class="activity-title">Fluxo com branches — façam juntos</span>
+        </div>
+        <p><strong>Sócio 1:</strong> crie branch <code>socio1/atualiza-header</code>, edite o título do <code>index.html</code>, commite, push e abra um Pull Request.</p>
+        <p><strong>Sócio 2:</strong> crie branch <code>socio2/atualiza-footer</code>, edite o rodapé do <code>index.html</code>, commite, push e abra um Pull Request.</p>
+        <p><strong>Juntos:</strong> aprovem e façam merge de um PR de cada vez.</p>
+        <ul class="checklist" id="checklist-a2">
+          <li data-id="a2-1" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span>Cada sócio trabalhou em sua branch</span></li>
+          <li data-id="a2-2" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span>Ambos abriram Pull Requests</span></li>
+          <li data-id="a2-3" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span>Merges foram feitos sem conflito</span></li>
+          <li data-id="a2-4" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span>Depois do merge: <code>git checkout main</code> + <code>git pull</code> atualizou tudo</span></li>
+        </ul>
+        <button class="activity-complete-btn" id="btn-a2" onclick="toggleActivity('a2')">
+          Marcar atividade como concluída
+        </button>
+      </div>
+
+      <!-- Atividade 3 -->
+      <div class="activity" id="atividade3">
+        <div class="activity-header">
+          <span class="activity-badge">Atividade 3</span>
+          <span class="activity-title">Criando um conflito de propósito</span>
+        </div>
+        <p>O objetivo é ver um conflito acontecer e aprender a resolver.</p>
+        <ol>
+          <li>Criem branches diferentes: <code>socio1/teste-conflito</code> e <code>socio2/teste-conflito</code></li>
+          <li>Editem a <strong>mesma linha</strong> do <code>index.html</code> com textos diferentes</li>
+          <li>Façam commit e push</li>
+          <li>Sócio 1 faz merge primeiro</li>
+          <li>Sócio 2 tenta fazer merge — <strong>vai ter conflito!</strong></li>
+          <li>Resolvam o conflito juntos seguindo os passos acima</li>
+        </ol>
+        <ul class="checklist" id="checklist-a3">
+          <li data-id="a3-1" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span>Viram as marcações <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> no arquivo</span></li>
+          <li data-id="a3-2" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span>Escolheram qual versão manter (ou combinaram)</span></li>
+          <li data-id="a3-3" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span>Fizeram commit da resolução com sucesso</span></li>
+        </ul>
+        <button class="activity-complete-btn" id="btn-a3" onclick="toggleActivity('a3')">
+          Marcar atividade como concluída
+        </button>
+      </div>
+    </section>
+
+    <!-- MÓDULO 4 -->
+    <section class="module" id="modulo4">
+      <div class="module-header">
+        <div class="module-num">4</div>
+        <h1 class="module-title">Claude Code + Git</h1>
+      </div>
+
+      <h2>Como o Claude Code usa Git</h2>
+      <p>O Claude Code entende Git nativamente. Quando você pede para ele criar algo, ele pode automaticamente ver o que mudou, criar commits com mensagens descritivas, criar branches e verificar o histórico.</p>
+
+      <div class="callout info">
+        <span class="callout-icon">🔐</span>
+        <div class="callout-body">
+          <strong>Permissão necessária</strong>
+          <p>O Claude Code só faz commits e push com sua permissão — ele sempre pede confirmação antes de executar ações no Git.</p>
+        </div>
+      </div>
+
+      <h2>Pedindo para o Claude Code trabalhar com Git</h2>
+
+      <h3>Pedir um commit</h3>
+      <div class="code-wrap">
+        <span class="code-label">prompt</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="string">"Faça um commit das mudanças que você acabou de fazer"</span>
+<span class="string">"Commite o que foi alterado com uma mensagem descritiva"</span></code></pre>
+      </div>
+
+      <h3>Pedir para ver as mudanças</h3>
+      <div class="code-wrap">
+        <span class="code-label">prompt</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="string">"O que mudou no projeto desde o último commit?"</span>
+<span class="string">"Mostre o diff do arquivo style.css"</span></code></pre>
+      </div>
+
+      <h3>Pedir para criar uma branch</h3>
+      <div class="code-wrap">
+        <span class="code-label">prompt</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="string">"Crie uma branch chamada nova-pagina-contato e trabalhe nela"</span>
+<span class="string">"Antes de começar, crie uma branch para essa feature"</span></code></pre>
+      </div>
+
+      <h3>Pedir o histórico</h3>
+      <div class="code-wrap">
+        <span class="code-label">prompt</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="string">"Mostre os últimos 10 commits do projeto"</span>
+<span class="string">"Quando foi a última vez que o arquivo index.html foi modificado?"</span></code></pre>
+      </div>
+
+      <h2>Worktrees: trabalhando em dois lugares ao mesmo tempo</h2>
+
+      <h3>O que é um worktree?</h3>
+      <p>Com worktrees, você pode ter múltiplas pastas do mesmo repositório abertas ao mesmo tempo, cada uma em uma branch diferente.</p>
+
+      <div class="compare">
+        <div class="compare-bad">
+          <div class="compare-label">Sem worktree</div>
+          <p style="font-size:13px">meu-site/ — só pode estar em UMA branch de cada vez. Para trocar de contexto, você precisa guardar o trabalho, trocar de branch, terminar e voltar.</p>
+        </div>
+        <div class="compare-good">
+          <div class="compare-label">Com worktrees</div>
+          <ul style="font-size:13px">
+            <li>meu-site/ → branch: main</li>
+            <li>meu-site-nova-home/ → branch: nova-home</li>
+            <li>meu-site-hotfix/ → branch: hotfix</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Como criar um worktree</h3>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="comment"># Cria uma pasta nova baseada na branch nova-home</span>
+<span class="cmd">git worktree add ../meu-site-nova-home nova-home</span>
+
+<span class="comment"># Para criar e já criar a branch:</span>
+<span class="cmd">git worktree add -b nova-home ../meu-site-nova-home</span>
+
+<span class="comment"># Para ver todos os worktrees ativos:</span>
+<span class="cmd">git worktree list</span>
+
+<span class="comment"># Para remover quando terminar:</span>
+<span class="cmd">git worktree remove ../meu-site-nova-home</span></code></pre>
+      </div>
+
+      <h3>Exemplo prático com worktrees</h3>
+      <div class="callout warn">
+        <span class="callout-icon">📱</span>
+        <div class="callout-body">
+          <strong>Situação real</strong>
+          <p>Você está criando a nova página "Sobre Nós" quando o cliente liga dizendo que o menu está quebrado no mobile.</p>
+        </div>
+      </div>
+
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="comment"># Numa janela do terminal: continue trabalhando na nova página</span>
+<span class="comment"># (pasta: meu-site/, branch: feature/pagina-sobre)</span>
+
+<span class="comment"># Em outra janela: corrija o bug em paralelo</span>
+<span class="cmd">git worktree add ../meu-site-hotfix hotfix/menu-mobile</span>
+<span class="cmd">cd ../meu-site-hotfix</span>
+<span class="comment"># ... corrija o bug, commite, abra PR ...</span>
+
+<span class="comment"># Quando terminar a correção, volte para a janela principal</span>
+<span class="comment"># e continue de onde parou</span></code></pre>
+      </div>
+
+      <h2>Como os dois sócios usam o Claude Code no mesmo projeto</h2>
+
+      <h3>Regra de ouro: cada um na sua branch</h3>
+      <div class="diagram">Sócio 1 (macOS)              Sócio 2 (Windows)
+─────────────────────        ─────────────────────
+branch: joao/feature-a       branch: pedro/feature-b
+Claude Code abre projeto     Claude Code abre projeto
+Trabalha, commita, push      Trabalha, commita, push
+Abre PR                      Abre PR
+                             Review mútuo no GitHub</div>
+
+      <h3>Fluxo recomendado para usar o Claude Code em equipe</h3>
+      <div class="code-wrap">
+        <span class="code-label">bash — início do dia</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="cmd">git checkout main</span>
+<span class="cmd">git pull</span>
+<span class="cmd">git checkout -b seu-nome/o-que-voce-vai-fazer</span></code></pre>
+      </div>
+      <div class="code-wrap">
+        <span class="code-label">bash — fim do dia</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="cmd">git push -u origin seu-nome/o-que-voce-vai-fazer</span></code></pre>
+      </div>
+
+      <h3>Controlando como o Claude Code commita</h3>
+      <div class="code-wrap">
+        <span class="code-label">prompt — nunca sem perguntar</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="string">"Trabalhe normalmente, mas não faça commits nem push sem me pedir confirmação primeiro."</span></code></pre>
+      </div>
+      <div class="code-wrap">
+        <span class="code-label">prompt — commit automático</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="string">"A cada mudança significativa, faça um commit com uma mensagem descritiva."</span></code></pre>
+      </div>
+
+      <!-- Atividade 4 -->
+      <div class="activity" id="atividade4">
+        <div class="activity-header">
+          <span class="activity-badge">Atividade 4</span>
+          <span class="activity-title">Claude Code cria e commita</span>
+        </div>
+        <ol>
+          <li>Abra o Claude Code em um projeto web</li>
+          <li>Certifique-se de estar em uma branch de feature (não no main)</li>
+          <li>Peça: <em>"Adicione uma seção de FAQ simples no index.html com 3 perguntas sobre o projeto"</em></li>
+          <li>Quando terminar, peça: <em>"Faça um commit com uma mensagem descritiva do que foi feito"</em></li>
+          <li>Confirme o commit quando ele pedir</li>
+          <li>Execute <code>git log --oneline</code> e veja o commit criado</li>
+        </ol>
+        <ul class="checklist" id="checklist-a4">
+          <li data-id="a4-1" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span>Claude Code fez a mudança no arquivo correto</span></li>
+          <li data-id="a4-2" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span>Ele pediu confirmação antes de commitar</span></li>
+          <li data-id="a4-3" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span>A mensagem do commit descreve bem o que foi feito</span></li>
+          <li data-id="a4-4" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span><code>git log</code> mostra o commit</span></li>
+        </ul>
+        <button class="activity-complete-btn" id="btn-a4" onclick="toggleActivity('a4')">
+          Marcar atividade como concluída
+        </button>
+      </div>
+
+      <!-- Atividade 5 -->
+      <div class="activity" id="atividade5">
+        <div class="activity-header">
+          <span class="activity-badge">Atividade 5</span>
+          <span class="activity-title">Worktree na prática</span>
+        </div>
+        <ol>
+          <li>Crie um worktree para uma branch de teste:<br><code>git worktree add ../meu-site-teste feature/teste-worktree</code></li>
+          <li>Abra <strong>duas janelas</strong> do terminal lado a lado</li>
+          <li>Em uma: adicione algo ao CSS (projeto original)</li>
+          <li>Em outra: entre na pasta do worktree e adicione algo ao HTML</li>
+          <li>Commite nas duas janelas</li>
+          <li>Observe que são commits em branches diferentes</li>
+          <li>Remova o worktree: <code>git worktree remove ../meu-site-teste</code></li>
+        </ol>
+        <ul class="checklist" id="checklist-a5">
+          <li data-id="a5-1" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span>As duas pastas existiram ao mesmo tempo</span></li>
+          <li data-id="a5-2" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span>Cada uma tinha sua própria branch</span></li>
+          <li data-id="a5-3" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span>Commits foram feitos em branches separadas</span></li>
+          <li data-id="a5-4" onclick="toggleCheck(this)"><div class="check-box"><span class="check-icon">✓</span></div><span>Worktree foi removido com sucesso</span></li>
+        </ul>
+        <button class="activity-complete-btn" id="btn-a5" onclick="toggleActivity('a5')">
+          Marcar atividade como concluída
+        </button>
+      </div>
+    </section>
+
+    <!-- MÓDULO 5 -->
+    <section class="module" id="modulo5">
+      <div class="module-header">
+        <div class="module-num">5</div>
+        <h1 class="module-title">Situações do Dia a Dia e Como Resolver</h1>
+      </div>
+
+      <h3>"Fiz commit na branch errada"</h3>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="comment"># Desfaz o último commit (mantém as mudanças, só desfaz o commit)</span>
+<span class="cmd">git reset --soft HEAD~1</span>
+
+<span class="comment"># Troque de branch</span>
+<span class="cmd">git checkout branch-correta</span>
+
+<span class="comment"># Faça o commit novamente</span>
+<span class="cmd">git add .</span>
+<span class="cmd">git commit -m <span class="string">"sua mensagem"</span></span></code></pre>
+      </div>
+
+      <h3>"Quero desfazer mudanças que ainda não commitei"</h3>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="comment"># Desfaz mudanças em um arquivo específico</span>
+<span class="cmd">git checkout -- index.html</span>
+
+<span class="comment"># Desfaz todas as mudanças não commitadas (CUIDADO: não tem volta)</span>
+<span class="cmd">git checkout -- .</span></code></pre>
+      </div>
+
+      <div class="callout warn">
+        <span class="callout-icon">⚠️</span>
+        <div class="callout-body">
+          <strong>Atenção</strong>
+          <p><code>git checkout -- .</code> não tem volta! Use só quando tiver certeza que quer descartar tudo.</p>
+        </div>
+      </div>
+
+      <h3>"O push foi rejeitado"</h3>
+      <p>Isso acontece quando o sócio commitou depois que você fez pull. O GitHub não deixa sobrescrever.</p>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="comment"># Solução: baixe o que o sócio fez e combine com o seu</span>
+<span class="cmd">git pull</span>
+
+<span class="comment"># Se não houver conflito, vai funcionar automaticamente
+# Se houver conflito, resolva como ensinado no Módulo 3</span>
+
+<span class="comment"># Depois:</span>
+<span class="cmd">git push</span></code></pre>
+      </div>
+
+      <h3>"Quero ver como o site estava há duas semanas"</h3>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="comment"># Ver o histórico com datas</span>
+<span class="cmd">git log --oneline --after=<span class="string">"2024-01-01"</span> --before=<span class="string">"2024-01-15"</span></span>
+
+<span class="comment"># Ver como estava um arquivo num commit específico</span>
+<span class="cmd">git show a3f9c2e:index.html</span>
+
+<span class="comment"># Explorar o projeto inteiro naquele momento</span>
+<span class="cmd">git checkout a3f9c2e</span>
+<span class="comment"># (não edite nada — só visualize, depois volte com:)</span>
+<span class="cmd">git checkout main</span></code></pre>
+      </div>
+
+      <h3>"Esqueci em qual branch estou"</h3>
+      <div class="code-wrap">
+        <span class="code-label">bash</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre><code><span class="cmd">git status</span>
+<span class="output"># A primeira linha sempre mostra: "On branch nome-da-branch"</span>
+
+<span class="comment"># Para ver todas as branches (a com * é onde você está):</span>
+<span class="cmd">git branch</span></code></pre>
+      </div>
+    </section>
+
+    <!-- CHEAT SHEET -->
+    <section class="module" id="cheatsheet">
+      <div class="module-header">
+        <div class="module-num">📋</div>
+        <h1 class="module-title">Cheat Sheet — Referência Rápida</h1>
+      </div>
+
+      <div class="cheat-grid">
+        <div class="cheat-card">
+          <h3>🌅 Início do dia</h3>
+          <div class="code-wrap" style="margin-top:12px">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            <pre style="padding:14px"><code><span class="cmd">git checkout main</span>
+<span class="cmd">git pull</span>
+<span class="cmd">git checkout -b seu-nome/tarefa</span></code></pre>
+          </div>
+        </div>
+
+        <div class="cheat-card">
+          <h3>⚡ Durante o trabalho</h3>
+          <div class="code-wrap" style="margin-top:12px">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            <pre style="padding:14px"><code><span class="cmd">git status</span>
+<span class="cmd">git add .</span>
+<span class="cmd">git commit -m <span class="string">"Mensagem"</span></span></code></pre>
+          </div>
+        </div>
+
+        <div class="cheat-card">
+          <h3>🌙 Fim do dia</h3>
+          <div class="code-wrap" style="margin-top:12px">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            <pre style="padding:14px"><code><span class="cmd">git push -u origin seu-nome/tarefa</span></code></pre>
+          </div>
+        </div>
+
+        <div class="cheat-card">
+          <h3>🤝 Colaboração</h3>
+          <div class="code-wrap" style="margin-top:12px">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            <pre style="padding:14px"><code><span class="cmd">git checkout -b feature/nova</span>
+<span class="cmd">git push -u origin feature/nova</span>
+<span class="comment"># → Abrir Pull Request no GitHub
+# → Sócio revisa e aprova
+# → Merge no GitHub</span>
+<span class="cmd">git checkout main && git pull</span></code></pre>
+          </div>
+        </div>
+
+        <div class="cheat-card">
+          <h3>🌳 Worktrees</h3>
+          <div class="code-wrap" style="margin-top:12px">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            <pre style="padding:14px"><code><span class="cmd">git worktree add ../copia branch</span>
+<span class="cmd">git worktree list</span>
+<span class="cmd">git worktree remove ../copia</span></code></pre>
+          </div>
+        </div>
+
+        <div class="cheat-card">
+          <h3>🤖 Claude Code + Git</h3>
+          <div class="code-wrap" style="margin-top:12px">
+            <pre style="padding:14px; background: var(--bg)"><code><span class="string">"Crie uma branch e trabalhe nela"</span>
+<span class="string">"Faça commit do que foi alterado"</span>
+<span class="string">"Mostre o que mudou no projeto"</span>
+<span class="string">"Reverta a última mudança"</span></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GLOSSÁRIO -->
+    <section class="module" id="glossario">
+      <div class="module-header">
+        <div class="module-num">📖</div>
+        <h1 class="module-title">Glossário</h1>
+      </div>
+      <div class="glossary-grid">
+        <div class="glossary-item"><div class="glossary-term">Repositório</div><div class="glossary-def">Pasta do projeto com Git ativado. Tudo dentro dela é monitorado pelo Git.</div></div>
+        <div class="glossary-item"><div class="glossary-term">Commit</div><div class="glossary-def">Uma "foto" salva do estado atual do projeto, com mensagem, data e autor.</div></div>
+        <div class="glossary-item"><div class="glossary-term">Branch</div><div class="glossary-def">Uma linha de trabalho separada. Permite desenvolver sem afetar o código principal.</div></div>
+        <div class="glossary-item"><div class="glossary-term">Merge</div><div class="glossary-def">Juntar o trabalho de uma branch de volta à branch principal.</div></div>
+        <div class="glossary-item"><div class="glossary-term">Push</div><div class="glossary-def">Enviar seus commits locais para o GitHub (repositório remoto).</div></div>
+        <div class="glossary-item"><div class="glossary-term">Pull</div><div class="glossary-def">Baixar atualizações do GitHub para seu computador local.</div></div>
+        <div class="glossary-item"><div class="glossary-term">Pull Request</div><div class="glossary-def">Pedido para juntar sua branch ao main no GitHub, com revisão do sócio.</div></div>
+        <div class="glossary-item"><div class="glossary-term">Conflito</div><div class="glossary-def">Quando dois sócios editaram a mesma parte do mesmo arquivo. O Git pede que você decida qual versão manter.</div></div>
+        <div class="glossary-item"><div class="glossary-term">Worktree</div><div class="glossary-def">Ter duas pastas do mesmo repositório abertas ao mesmo tempo, em branches diferentes.</div></div>
+        <div class="glossary-item"><div class="glossary-term">Main</div><div class="glossary-def">A branch principal — o código "oficial" do projeto, em produção.</div></div>
+        <div class="glossary-item"><div class="glossary-term">Origin</div><div class="glossary-def">Apelido padrão para o repositório remoto (o GitHub).</div></div>
+        <div class="glossary-item"><div class="glossary-term">HEAD</div><div class="glossary-def">Onde você está agora no histórico de commits — o commit atual.</div></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  // ── STATE ──
+  const STATE_KEY = 'git-guide-progress';
+
+  function loadState() {
+    try { return JSON.parse(localStorage.getItem(STATE_KEY) || '{}'); }
+    catch { return {}; }
+  }
+
+  function saveState(state) {
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+  }
+
+  let state = loadState();
+
+  // ── CHECKLIST ──
+  function toggleCheck(li) {
+    const id = li.dataset.id;
+    if (li.classList.contains('checked')) {
+      li.classList.remove('checked');
+      delete state[id];
+    } else {
+      li.classList.add('checked');
+      state[id] = true;
+    }
+    saveState(state);
+    updateProgress();
+  }
+
+  // ── ACTIVITY COMPLETE ──
+  function toggleActivity(id) {
+    const btn = document.getElementById('btn-' + id);
+    const key = 'activity-' + id;
+    if (state[key]) {
+      delete state[key];
+      btn.classList.remove('done');
+      btn.textContent = 'Marcar atividade como concluída';
+    } else {
+      state[key] = true;
+      btn.classList.add('done');
+      btn.textContent = '✓ Atividade concluída!';
+    }
+    saveState(state);
+    updateProgress();
+  }
+
+  // ── PROGRESS ──
+  const TOTAL_CHECKS = 15;
+
+  function updateProgress() {
+    const checked = Object.keys(state).filter(k => k.startsWith('a') && !k.startsWith('activity')).length;
+    const pct = Math.round((checked / TOTAL_CHECKS) * 100);
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('progress-text').textContent = checked + ' / ' + TOTAL_CHECKS + ' itens';
+    const emoji = pct === 0 ? '🌱' : pct < 40 ? '🚀' : pct < 70 ? '⚡' : pct < 100 ? '🔥' : '🎉';
+    document.getElementById('progress-emoji').textContent = emoji;
+  }
+
+  // ── RESTORE STATE ──
+  function restoreState() {
+    // Restore checkboxes
+    document.querySelectorAll('.checklist li[data-id]').forEach(li => {
+      if (state[li.dataset.id]) li.classList.add('checked');
+    });
+    // Restore activity buttons
+    ['a1','a2','a3','a4','a5'].forEach(id => {
+      if (state['activity-' + id]) {
+        const btn = document.getElementById('btn-' + id);
+        if (btn) { btn.classList.add('done'); btn.textContent = '✓ Atividade concluída!'; }
+      }
+    });
+    updateProgress();
+  }
+
+  // ── COPY CODE ──
+  function copyCode(btn) {
+    const pre = btn.parentElement.querySelector('pre');
+    const text = pre.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Copiado!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copiar'; btn.classList.remove('copied'); }, 1800);
+    });
+  }
+
+  // ── SIDEBAR ACTIVE ──
+  function updateSidebar() {
+    const sections = ['modulo1','modulo2','modulo3','modulo4','modulo5','cheatsheet','glossario'];
+    let current = sections[0];
+    sections.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.getBoundingClientRect().top < 120) current = id;
+    });
+    document.querySelectorAll('.nav-item[data-section]').forEach(a => {
+      a.classList.toggle('active', a.dataset.section === current);
+    });
+  }
+
+  window.addEventListener('scroll', updateSidebar, { passive: true });
+  updateSidebar();
+
+  // ── INIT ──
+  restoreState();
+</script>
+</body>
+</html>
